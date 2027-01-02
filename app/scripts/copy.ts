@@ -3,7 +3,7 @@
 // with a null result when this rejects, so success is signalled by returning true.
 export const copyToClipboard = async (useSelection: boolean, url: string) => {
   const selection = useSelection ? (getSelection()?.toString().trim() ?? "") : "";
-  const text = selection || document.title;
+  const text = selection || document.title.replace(/^\(\d+\+?\)\s+/, "");
   const plain = `${text}\n${url}`;
   // ClipboardItem is missing in Firefox before 127: copy plain text only there.
   if (typeof ClipboardItem === "undefined") {

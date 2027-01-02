@@ -43,6 +43,28 @@ describe("copyToClipboard", () => {
   });
 
   it.each([
+    { title: "(3) Inbox", expected: "Inbox" },
+    { title: "(12) Inbox (4)", expected: "Inbox (4)" },
+    { title: "(99+) Updates", expected: "Updates" },
+    { title: "Inbox (3)", expected: "Inbox (3)" },
+    { title: "(3)D", expected: "(3)D" },
+    { title: "(Draft) Notes", expected: "(Draft) Notes" },
+  ])("copies $title as $expected", async ({ title, expected }) => {
+    document.title = title;
+    await copyToClipboard(false, "https://a.com/");
+    expect(await written()).toEqual({
+      "text/plain": `${expected}\nhttps://a.com/`,
+      "text/html": `<a href="https://a.com/">${expected}</a>`,
+    });
+  });
+
+  it("keeps a leading count in selected text", async () => {
+    selection = "(3) Items";
+    await copyToClipboard(true, "https://a.com/");
+    expect((await written())["text/plain"]).toBe("(3) Items\nhttps://a.com/");
+  });
+
+  it.each([
     { useSelection: true, selected: "  picked text \n", first: "picked text" },
     { useSelection: true, selected: " \n ", first: TITLE },
     { useSelection: false, selected: "picked text", first: TITLE },
@@ -54,7 +76,8 @@ describe("copyToClipboard", () => {
 
   it("falls back to plain text when ClipboardItem is missing", async () => {
     vi.stubGlobal("ClipboardItem", undefined);
-    await copyToClipboard(false, "https://a.com/");
+    document.title = `(12) ${TITLE}`;
+    await copyToClipboard(true, "https://a.com/");
     expect(writeText).toHaveBeenCalledWith(`${TITLE}\nhttps://a.com/`);
     expect(write).not.toHaveBeenCalled();
   });
