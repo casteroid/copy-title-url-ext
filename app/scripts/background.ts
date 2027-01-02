@@ -5,13 +5,14 @@ import { removeTrackingParams } from "./url";
 declare var browser: typeof chrome | undefined;
 const api = globalThis.browser ?? chrome;
 
-type Menu = { id: string; i18nKey: string; contexts: [`${chrome.contextMenus.ContextType}`] };
+type ContextType = `${chrome.contextMenus.ContextType}`;
+type Menu = { id: string; i18nKey: string; contexts: [ContextType, ...ContextType[]] };
 
-// Each item has its own context, so only one shows at a time and Chrome does not
-// group them into a submenu.
+// "page" applies only when no other context does, so only one item shows at a time and
+// Chrome does not group them into a submenu.
 const Menus = {
   copyTitle: { id: "copy_title_url_menu", i18nKey: "copyTitleUrlMenu", contexts: ["page"] },
-  copySelection: { id: "copy_selection_url_menu", i18nKey: "copySelectionUrlMenu", contexts: ["selection"] },
+  copyText: { id: "copy_text_url_menu", i18nKey: "copyTextUrlMenu", contexts: ["link", "selection"] },
 } satisfies Record<string, Menu>;
 
 const BADGE_MS = 1000;
@@ -32,9 +33,14 @@ const flashBadge = (tabId: number, copied: boolean) => {
   );
 };
 
-const copy = (target: chrome.scripting.InjectionTarget, useSelection: boolean, url: string) => {
+const copy = (
+  target: chrome.scripting.InjectionTarget,
+  useSelection: boolean,
+  url: string,
+  linkUrl: string | null = null,
+) => {
   api.scripting
-    .executeScript({ target, func: copyToClipboard, args: [useSelection, removeTrackingParams(url)] })
+    .executeScript({ target, func: copyToClipboard, args: [useSelection, removeTrackingParams(url), linkUrl] })
     .then((results) => {
       if (!results.every(({ result }) => result === true)) throw new Error("the page did not write the clipboard");
     })
@@ -49,22 +55,18 @@ const copy = (target: chrome.scripting.InjectionTarget, useSelection: boolean, u
 
 const handleMenuClick = (info: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab) => {
   if (tab?.id === undefined || info.pageUrl === undefined) return;
-  let useSelection: boolean;
   switch (info.menuItemId) {
     case Menus.copyTitle.id:
-      useSelection = false;
+      copy({ tabId: tab.id }, false, info.pageUrl);
       break;
-    case Menus.copySelection.id:
-      useSelection = true;
+    case Menus.copyText.id: {
+      // The link and the selection live in the frame that was clicked; the title is the tab's.
+      const target = { tabId: tab.id, frameIds: [info.frameId ?? 0] };
+      if (info.linkUrl === undefined) copy(target, true, info.pageUrl);
+      else copy(target, false, info.linkUrl, info.linkUrl);
       break;
-    default:
-      return;
+    }
   }
-  // The selection lives in the frame that was clicked; the title is the tab's.
-  const target: chrome.scripting.InjectionTarget = useSelection
-    ? { tabId: tab.id, frameIds: [info.frameId ?? 0] }
-    : { tabId: tab.id };
-  copy(target, useSelection, info.pageUrl);
 };
 
 api.contextMenus.onClicked.addListener(handleMenuClick);

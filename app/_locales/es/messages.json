@@ -4,6 +4,6 @@
     "message": "Copia el título o la selección y la URL de la página desde el menú contextual, el botón de la barra de herramientas o Alt+Mayús+C."
   },
   "copyTitleUrlMenu": { "message": "Copiar título y URL" },
-  "copySelectionUrlMenu": { "message": "Copiar selección y URL" },
+  "copyTextUrlMenu": { "message": "Copiar texto y URL" },
   "actionTitle": { "message": "Copiar selección o título y URL" }
 }

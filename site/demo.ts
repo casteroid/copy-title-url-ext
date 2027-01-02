@@ -1,10 +1,10 @@
-// Bundled with the extension's own copy code, so the button writes exactly what the extension writes.
+// Bundled with the extension's own copy code, so the buttons write exactly what the extension writes.
 import { copyToClipboard } from "../app/scripts/copy";
 import { removeTrackingParams } from "../app/scripts/url";
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-const button = byId<HTMLButtonElement>("simulate");
+const demoLink = byId<HTMLAnchorElement>("demo-link");
 const status = byId("simulate-status");
 const paste = byId<HTMLTextAreaElement>("paste");
 const result = byId("result");
@@ -15,18 +15,24 @@ const markdown = byId("result-markdown");
 const cleanUrl = removeTrackingParams(location.href);
 byId("tracking").hidden = cleanUrl === location.href;
 
-// Focusing the button would clear the selection in some browsers.
-button.addEventListener("mousedown", (event) => event.preventDefault());
-button.addEventListener("click", () => {
-  copyToClipboard(true, cleanUrl).then(
-    () => {
-      status.textContent = "Copied. Now paste it below.";
-    },
-    () => {
-      status.textContent = "The browser blocked the copy.";
-    },
-  );
-});
+const simulate = (id: string, copy: () => Promise<boolean>) => {
+  const button = byId<HTMLButtonElement>(id);
+  // Focusing the button would clear the selection in some browsers.
+  button.addEventListener("mousedown", (event) => event.preventDefault());
+  button.addEventListener("click", () => {
+    copy().then(
+      () => {
+        status.textContent = "Copied. Now paste it below.";
+      },
+      () => {
+        status.textContent = "The browser blocked the copy.";
+      },
+    );
+  });
+};
+
+simulate("simulate", () => copyToClipboard(true, cleanUrl));
+simulate("simulate-link", () => copyToClipboard(false, removeTrackingParams(demoLink.href), demoLink.href));
 
 paste.addEventListener("paste", (event) => {
   const data = event.clipboardData;
