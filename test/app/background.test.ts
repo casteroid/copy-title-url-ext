@@ -5,18 +5,25 @@ type ActionListener = (tab: chrome.tabs.Tab) => void;
 
 let onMenuClick: MenuListener = () => {};
 let onActionClick: ActionListener = () => {};
+let onInstalled = () => {};
 const executeScript = vi.fn();
 const setBadgeText = vi.fn();
+const createMenu = vi.fn();
 
 const fakeChrome = {
-  contextMenus: { onClicked: { addListener: (listener: MenuListener) => (onMenuClick = listener) } },
+  contextMenus: {
+    onClicked: { addListener: (listener: MenuListener) => (onMenuClick = listener) },
+    removeAll: () => Promise.resolve(),
+    create: createMenu,
+  },
+  i18n: { getMessage: (key: string) => key },
   action: {
     onClicked: { addListener: (listener: ActionListener) => (onActionClick = listener) },
     setBadgeText,
     setBadgeBackgroundColor: () => Promise.resolve(),
   },
   scripting: { executeScript },
-  runtime: { onInstalled: { addListener: () => {} } },
+  runtime: { onInstalled: { addListener: (listener: () => void) => (onInstalled = listener) } },
 };
 
 const URL = "https://a.com/p?id=7&utm_source=x";
@@ -44,19 +51,41 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it("creates one item for the page and one shared by links and selected text", async () => {
+  onInstalled();
+  await vi.waitFor(() => expect(createMenu).toHaveBeenCalledTimes(2));
+  expect(createMenu.mock.calls.map(([{ title, contexts }]) => [title, contexts])).toEqual([
+    ["copyTitleUrlMenu", ["page"]],
+    ["copyTextUrlMenu", ["link", "selection"]],
+  ]);
+});
+
 describe("copy triggers", () => {
   it.each([
     { menuItemId: "copy_title_url_menu", target: { tabId: 1 }, useSelection: false },
-    { menuItemId: "copy_selection_url_menu", target: { tabId: 1, frameIds: [3] }, useSelection: true },
+    { menuItemId: "copy_text_url_menu", target: { tabId: 1, frameIds: [3] }, useSelection: true },
   ])("$menuItemId runs in $target", ({ menuItemId, target, useSelection }) => {
     menuClick({ menuItemId, frameId: 3, selectionText: "x" });
-    expect(executeScript).toHaveBeenCalledWith(expect.objectContaining({ target, args: [useSelection, CLEAN_URL] }));
+    expect(executeScript).toHaveBeenCalledWith(
+      expect.objectContaining({ target, args: [useSelection, CLEAN_URL, null] }),
+    );
+  });
+
+  it("copies the clicked link rather than the selection, and looks it up by its original URL", () => {
+    const linkUrl = "https://b.com/?utm_source=x&id=9";
+    menuClick({ menuItemId: "copy_text_url_menu", frameId: 3, selectionText: "x", linkUrl });
+    expect(executeScript).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target: { tabId: 1, frameIds: [3] },
+        args: [false, "https://b.com/?id=9", linkUrl],
+      }),
+    );
   });
 
   it("copies the top frame's selection or title from the toolbar button", () => {
     actionClick({ url: URL });
     expect(executeScript).toHaveBeenCalledWith(
-      expect.objectContaining({ target: { tabId: 1 }, args: [true, CLEAN_URL] }),
+      expect.objectContaining({ target: { tabId: 1 }, args: [true, CLEAN_URL, null] }),
     );
   });
 });

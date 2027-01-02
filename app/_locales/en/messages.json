@@ -15,9 +15,9 @@
     "message": "Copy Title and URL",
     "description": "The name of the context menu item"
   },
-  "copySelectionUrlMenu": {
-    "message": "Copy Selection and URL",
-    "description": "The name of the context menu item"
+  "copyTextUrlMenu": {
+    "message": "Copy Text and URL",
+    "description": "The name of the context menu item shown on links and on selected text"
   },
   "actionTitle": {
     "message": "Copy Selection or Title and URL",

@@ -35,7 +35,8 @@
         <h2>Try it here</h2>
         <ol class="steps">
           <li>Select a sentence in the window below.</li>
-          <li>Press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> (<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> on macOS), or right-click the selection and pick <strong>Copy Selection and URL</strong>. With nothing selected, the shortcut copies the page title instead.</li>
+          <li>Press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> (<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> on macOS), or right-click the selection and pick <strong>Copy Text and URL</strong>. With nothing selected, the shortcut copies the page title instead.</li>
+          <li>Or right-click the link in the window and pick <strong>Copy Text and URL</strong>. That copies the link's text and where it leads, not this page's URL, even while something is selected.</li>
           <li>Paste into the box under the window to see what landed on the clipboard.</li>
         </ol>
 
@@ -48,12 +49,14 @@
             <p>A link on its own says little. <code>example.com/a1b2c3</code> could be anything until someone opens it.</p>
             <p>A title on its own is worse: you know what the page was, but not where it lives.</p>
             <p>Together they make a note you can find again, a message a colleague can trust, and a reading list that still makes sense next year.</p>
+            <p>Links work the same way: <a id="demo-link" href="https://github.com/casteroid/copy-title-url-ext/blob/main/README.md?utm_source=demo">how this extension works</a> is copied with its own address, minus the tracking parameter.</p>
           </div>
         </div>
 
         <p class="simulate">
           <button class="button" id="simulate" type="button">Copy like the extension</button>
-          <span class="note" id="simulate-status" role="status">No extension yet? This button runs the extension's own copy code on this page.</span>
+          <button class="button" id="simulate-link" type="button">Copy the link</button>
+          <span class="note" id="simulate-status" role="status">No extension yet? These buttons run the extension's own copy code on this page.</span>
         </p>
 
         <label class="paste-label" for="paste">Paste here</label>
@@ -77,7 +80,7 @@
         <div class="cards">
           <article class="card">
             <h3>Right-click menu</h3>
-            <p><strong>Copy Title and URL</strong> anywhere on a page. <strong>Copy Selection and URL</strong> on selected text, including text inside frames.</p>
+            <p><strong>Copy Title and URL</strong> anywhere on a page. <strong>Copy Text and URL</strong> on a link copies the link's text and address; on selected text, the selection and the page URL. Both work inside frames.</p>
           </article>
           <article class="card">
             <h3>Button and shortcut</h3>
@@ -85,7 +88,7 @@
           </article>
           <article class="card">
             <h3>Two formats</h3>
-            <p>Plain text is the title or selection on one line and the URL on the next. Slack, Google Docs, Notion and Gmail paste a linked title instead, and Obsidian pastes <code>[title](url)</code>.</p>
+            <p>Plain text is the title, selection or link text on one line and the URL on the next. Slack, Google Docs, Notion and Gmail paste a linked title instead, and Obsidian pastes <code>[title](url)</code>.</p>
           </article>
           <article class="card">
             <h3>Clean URLs</h3>
@@ -104,7 +107,7 @@
 
       <section id="privacy">
         <h2>Privacy</h2>
-        <p>No settings, no storage, no network access and no content script. The extension only runs in a tab after you click one of its menu items or its toolbar button, or press its shortcut. The title, URL and selection go to your clipboard and nowhere else.</p>
+        <p>No settings, no storage, no network access and no content script. The extension only runs in a tab after you click one of its menu items or its toolbar button, or press its shortcut. The title, selection, link text and URL go to your clipboard and nowhere else.</p>
         <p><a href="https://github.com/casteroid/copy-title-url-ext/blob/main/PRIVACY.md">Read the privacy policy</a></p>
       </section>
     </main>

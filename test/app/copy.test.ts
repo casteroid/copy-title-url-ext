@@ -87,3 +87,63 @@ describe("copyToClipboard", () => {
     await expect(copyToClipboard(false, "https://a.com/")).rejects.toThrow("Document is not focused");
   });
 });
+
+describe("copyToClipboard on a link", () => {
+  const LINK = "https://b.com/?utm_source=x&id=9";
+  const COPIED = "https://b.com/?id=9";
+  type Link = { href: string; innerText: string };
+
+  // `focused` is the element that has focus; closest() resolves it to the link around it, if any.
+  const page = (links: Link[], focused?: Link) =>
+    vi.stubGlobal("document", {
+      title: TITLE,
+      activeElement: { closest: () => focused ?? null },
+      querySelectorAll: () => links,
+    });
+  const copiedText = async () => {
+    await copyToClipboard(false, COPIED, LINK);
+    const [text, url] = (await written())["text/plain"]?.split("\n") ?? [];
+    expect(url).toBe(COPIED);
+    return text;
+  };
+
+  const first = { href: LINK, innerText: "First" };
+  const second = { href: LINK, innerText: "Second" };
+  const other = { href: "https://c.com/", innerText: "Other" };
+  const empty = { href: LINK, innerText: " \n " };
+
+  it.each([
+    {
+      name: "the focused link, though another has the same URL",
+      links: [first, second],
+      focused: second,
+      text: "Second",
+    },
+    {
+      name: "the link with the clicked URL when another is focused",
+      links: [other, first],
+      focused: other,
+      text: "First",
+    },
+    { name: "the text shared by every match", links: [first, { ...first }], focused: undefined, text: "First" },
+    { name: "the URL when the matches have different text", links: [first, second], focused: undefined, text: COPIED },
+    { name: "the URL when the focused link has no text", links: [empty, first], focused: empty, text: COPIED },
+    { name: "the URL when no link matches", links: [other], focused: undefined, text: COPIED },
+  ])("copies $name", async ({ links, focused, text }) => {
+    page(links, focused);
+    expect(await copiedText()).toBe(text);
+  });
+
+  it("finds the focused link inside shadow roots", async () => {
+    page([]);
+    const inner = { closest: () => second };
+    Object.assign(document, { activeElement: { shadowRoot: { activeElement: inner }, closest: () => null } });
+    expect(await copiedText()).toBe("Second");
+  });
+
+  it("turns line breaks and repeated spaces into single spaces", async () => {
+    const link = { href: LINK, innerText: "\n Two\n\nlines  and\u00a0 spaces " };
+    page([link], link);
+    expect(await copiedText()).toBe("Two lines and spaces");
+  });
+});
